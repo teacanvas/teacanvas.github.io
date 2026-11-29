@@ -15,7 +15,7 @@
 .x svg{position:absolute;inset:0;width:100%;height:100%}
 .hd{left:0;right:0;top:0;height:50px;background:#F4F4F4}
 .nav{left:0;right:0;bottom:0;height:54px;background:#F4F4F4}
-.nav .it{width:96px;top:6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;color:#444;position:absolute}
+.nav .it{font-size:10.5px!important;width:96px;top:19px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;color:#444;position:absolute}
 .nav .it>*{position:relative}.nav .it .x{width:22px;height:22px}
 .nav .it.on{font-weight:700}
 .t{font-size:12px;line-height:1.45;white-space:pre;letter-spacing:-.2px}
@@ -37,18 +37,20 @@ const PILL=(x,y,w,h,s,cls='ol')=>`<div class="pill ${cls}" style="left:${x}px;to
 const C=(x,y,d,st='border:1px solid #9A9A9A')=>`<div class="c" style="left:${x}px;top:${y}px;width:${d}px;height:${d}px;${st}"></div>`;
 const L=(x,y,w)=>`<div class="ln" style="left:${x}px;top:${y}px;width:${w}px"></div>`;
 const CAP=(x,y,s,al='')=>`<div class="cap" style="left:${x}px;top:${y}px;${al}">${s}</div>`;
+const CC=(x,y,w,s)=>`<div class="cap" style="left:${x}px;top:${y}px;width:${w}px;text-align:center">${s}</div>`;   // 가운데 맞춤
+const CR=(y,s)=>`<div class="cap" style="right:14px;top:${y}px;text-align:right">${s}</div>`;   // 오른쪽 끝 맞춤
 const BUB=(x,y,s,me)=>`<div class="bub${me?' me':''}" style="${me?'right:'+x+'px':'left:'+x+'px'};top:${y}px">${s}</div>`;
 // 머리줄: home=로고만 / 그 밖은 ← · 로고 · 아이콘
 const HD=()=>`<div class="hd"></div>${X(14,17,70,16)}${X(256,15,20,20)}`;   /* 앱 맨 위 줄: 로고 · 알림 (뒤로 가기는 그 아래 줄) */
 const SUB=(right='그만하기',mid='')=>T(12,58,'‹',{f:16})+(mid?PILL(112,58,64,18,mid,'g'):'')+CAP(240,62,right);
-const NAV=on=>`<div class="nav"><div class="it${on==0?' on':''}" style="left:0">${X(0,0,22,22,'position:relative')}<span>Home</span></div><div class="it${on==1?' on':''}" style="left:96px">${X(0,0,22,22,'position:relative')}<span>Canvas</span></div><div class="it${on==2?' on':''}" style="left:192px">${X(0,0,22,22,'position:relative')}<span>My</span></div></div>`;
+const NAV=on=>`<div class="nav"><div class="it${on==0?' on':''}" style="left:0"><span>Home</span></div><div class="it${on==1?' on':''}" style="left:96px"><span>Canvas</span></div><div class="it${on==2?' on':''}" style="left:192px"><span>My</span></div></div>`;
 const TEA=(name,brand)=>`${X(70,84,26,26)}${T(104,89,name,{f:11,b:1})}${brand?T(104+name.length*10.5,90,brand,{f:9,c:'#888'}):''}${T(252,86,'⌄',{f:13,c:'#888'})}<div style="left:0;right:0;top:118px;height:1px;background:#E4E4E4"></div>`;
 const INPUT=(dark)=>`${BOX(14,488,260,30,'ol','')}${T(26,496,'느낀 그대로 적어보세요',{f:9,c:'#999'})}${X(248,493,20,20)}${PILL(14,526,260,26,'이제 충분해요',dark?'dk':'g')}`;
 const S={
  home:()=>HD(false)+T(0,104,'화면을 터치하여\n기록을 시작하세요',{f:19,b:1,w:288,center:1})+X(124,250,40,40)+T(0,306,'아래에서 색을 골라\n아무 곳이나 터치하세요',{f:9.5,c:'#777',w:288,center:1})
-   +[0,1,2,3,4,5].map(i=>X(20+i*44,470,26,26)+CAP(20+i*44-2,500,['Floral','Fruity','Citrus','Grassy','Fresh','Nutty'][i])).join('')+CAP(0,520,'  ← 옆으로 흐르는 물감 줄 (손으로도 밀 수 있음)')+NAV(0),
+   +[0,1,2,3,4,5].map(i=>X(20+i*44,470,26,26)+CC(20+i*44-9,500,44,['Floral','Fruity','Citrus','Grassy','Fresh','Nutty'][i])).join('')+CC(0,520,288,'← 옆으로 흐르는 물감 줄 (손으로도 밀 수 있음)')+NAV(0),
  tea:()=>HD()+SUB('그만하기','AI 대화')+TEA('오늘의 차')+BUB(12,132,'반가워요. 오늘은 어떤 차를 마셔볼까요?\n차 이름을 알려주세요. 브랜드도 함께면 좋아요.')
-   +`<div class="bub" style="right:12px;top:184px;border-style:dashed;color:#888">트와이닝스 자스민 녹차</div>`+CAP(196,212,'눌러서 바로 보내기')+INPUT()+NAV(0),
+   +`<div class="bub" style="right:12px;top:184px;border-style:dashed;color:#888">트와이닝스 자스민 녹차</div>`+CR(218,'눌러서 바로 보내기')+INPUT()+NAV(0),
  guide:()=>HD()+SUB('그만하기','AI 대화')+TEA('자스민 녹차','트와이닝스')+BUB(12,128,'트와이닝스 자스민 녹차군요.\n녹차로 기록하고 우림 방법을 보여드릴게요.')
    +BOX(12,178,220,150,'ol','')+T(22,186,'우림 가이드',{f:10.5,b:1})+['물 온도','우리는 시간','양','맛있게'].map((k,i)=>CAP(22,210+i*20,k)+L(90,213+i*20,120)).join('')+BOX(22,294,200,24,'g','두 번째 우림 팁',8.5)
    +PILL(12,338,70,22,'우림 시작 ▶','ol')+`<div class="bub" style="right:12px;top:372px;border-style:dashed;color:#888">바로 마실게요</div>`+INPUT()+NAV(0),
@@ -59,7 +61,7 @@ const S={
    +BUB(12,204,'첫 모금은 어떤가요?')+BUB(12,242,'풀잎처럼 싱그럽고 끝에 꿀 같은 단맛이 나요',1)+PILL(150,272,40,14,'꽃향','ol')+PILL(194,272,40,14,'단맛','ol')+PILL(238,272,38,14,'풀향','ol')
    +BUB(12,296,'좋아요. 이제 천천히 마시면서\n느끼는 대로 말해주세요.')+`<div class="bub" style="right:12px;top:350px;border-style:dashed;color:#888">꽃향이랑 꿀향이 길게 남아요</div>`+INPUT(1)+NAV(0),
  make:()=>HD()+SUB('그만하기')+T(0,104,'찻방울을 완성하고 있어요',{f:14,b:1,w:288,center:1})+T(0,126,'내가 남긴 표현이 하나씩 찻방울에 스며들어요',{f:8.5,c:'#888',w:288,center:1})
-   +T(0,160,'Nutty',{f:20,b:1,w:288,center:1,c:'#666'})+X(84,214,120,120)+[0,1,2].map(i=>C(74+i*66,400,8,'background:'+(i==1?'#555':'#CCC'))).join('')+['표현 읽는 중','색 스며드는 중','정리 중'].map((s,i)=>CAP(52+i*66,414,s)).join('')+CAP(126,460,'건너뛰기')+NAV(0),
+   +T(0,160,'Nutty',{f:20,b:1,w:288,center:1,c:'#666'})+X(84,214,120,120)+[0,1,2].map(i=>C(70+i*70,400,8,'background:'+(i==1?'#555':'#CCC'))).join('')+['표현 읽는 중','색 스며드는 중','정리 중'].map((s,i)=>CC(74+i*70-35,414,70,s)).join('')+CC(0,460,288,'건너뛰기')+NAV(0),
  compare:()=>HD()+SUB('그만하기')+T(0,82,'내 감각과 설명을 함께 볼까요?',{f:13,b:1,w:288,center:1})+X(119,112,50,50)+[0,1,2].map(i=>PILL(62+i*56,172,50,16,['부드러움','풀향','고소함'][i],'ol')).join('')
    +BOX(12,200,264,70,'g','')+T(22,212,'전문가 설명',{f:9.5,b:1})+L(90,214,170)+L(90,228,160)+L(90,242,120)
    +BOX(12,278,264,80,'g','')+T(22,290,'나의 기록',{f:9.5,b:1})+L(90,292,170)+L(90,306,170)+L(90,320,140)+L(90,334,100)
@@ -67,23 +69,23 @@ const S={
  stamp:()=>HD()+`<div style="left:0;right:0;top:50px;bottom:0;background:#DADADA"></div><div style="left:0;right:0;top:66px;bottom:0;background:#fff;border-radius:16px 16px 0 0;border-top:1px solid #999"></div>`
    +BOX(124,74,40,4,'g2','')+T(0,86,'캔버스에 찻방울 찍기',{f:13,b:1,w:288,center:1})+T(0,106,'오늘의 차는 어디쯤일까요? 눌러서 찍어주세요',{f:8.5,c:'#888',w:288,center:1})
    +BOX(16,126,256,200,'ol','')+`<div style="left:144px;top:126px;width:1px;height:200px;background:#BBB"></div><div style="left:16px;top:226px;width:256px;height:1px;background:#BBB"></div>`
-   +CAP(150,130,'맛')+CAP(254,214,'향')+[[50,160],[90,250],[200,270],[230,180]].map(([x,y])=>X(x,y,16,16)).join('')+X(196,150,30,30)
-   +CAP(30,334,'→ 오른쪽일수록 향이 좋아요   ↑ 위쪽일수록 맛이 좋아요')+T(16,356,'별점',{f:9.5,b:1})+[0,1,2].map(i=>X(56+i*22,354,16,16)).join('')
-   +T(16,384,'한 줄 남기기',{f:9.5,b:1})+BOX(16,404,220,28,'ol','')+CAP(26,413,'예: 비 오는 날 딱 좋았던 차')+X(242,404,30,28)+PILL(16,448,256,28,'저장하고 완료하기','g')+CAP(128,486,'돌아가기'),
+   +CAP(150,130,'맛')+CAP(254,214,'향')+[[50,160],[90,250],[200,270],[230,180],[200,154]].map(([x,y])=>X(x,y,18,18)).join('')
+   +CC(0,334,288,'→ 오른쪽일수록 향이 좋아요   ↑ 위쪽일수록 맛이 좋아요')+T(16,356,'별점',{f:9.5,b:1})+[0,1,2].map(i=>X(56+i*22,354,16,16)).join('')
+   +T(16,384,'한 줄 남기기',{f:9.5,b:1})+BOX(16,404,220,28,'ol','')+CAP(26,413,'예: 비 오는 날 딱 좋았던 차')+X(242,404,30,28)+PILL(16,448,256,28,'저장하고 완료하기','g')+CC(0,486,288,'돌아가기'),
  done:()=>HD()+T(12,58,'‹',{f:16})+X(84,96,120,120)+T(0,236,'기록을 완료했어요',{f:14,b:1,w:288,center:1})+T(0,258,'오늘의 찻방울이 나의 캔버스에 물들었어요',{f:8.5,c:'#888',w:288,center:1})
    +BOX(14,290,260,32,'g','')+X(24,299,14,14)+T(46,298,'대화 기록 보기',{f:9.5})+T(262,297,'›',{f:11})+BOX(14,330,260,32,'g','')+X(24,339,14,14)+T(46,338,'Tea Tag 확인하기',{f:9.5})+T(262,337,'›',{f:11})
-   +PILL(14,380,260,28,'캔버스에서 보기','dk')+CAP(122,420,'홈으로 가기')+NAV(0),
+   +PILL(14,380,260,28,'캔버스에서 보기','dk')+CC(0,420,288,'홈으로 가기')+NAV(0),
  canvas:()=>HD(false)+PILL(80,60,64,20,'캔버스','dk')+PILL(144,60,64,20,'기록','g')+T(0,92,'나의 TEA CANVAS',{f:14,b:1,w:288,center:1})+T(0,114,'찻방울을 누르면 그 기록을 볼 수 있어요',{f:8.5,c:'#888',w:288,center:1})+PILL(116,132,56,14,'전체 기간','ol')
    +BOX(16,154,256,220,'ol','')+`<div style="left:144px;top:154px;width:1px;height:220px;background:#BBB"></div><div style="left:16px;top:264px;width:256px;height:1px;background:#BBB"></div>`
-   +[[40,180],[70,220],[110,190],[170,170],[210,200],[240,240],[60,300],[120,320],[190,290],[230,330],[150,230]].map(([x,y])=>X(x,y,16,16)).join('')+CAP(30,380,'→ 향이 좋아요   ↑ 맛이 좋아요')
+   +[[40,180],[70,220],[110,190],[170,170],[210,200],[240,240],[60,300],[120,320],[190,290],[230,330],[150,230]].map(([x,y])=>X(x,y,18,18)).join('')+CC(0,380,288,'→ 향이 좋아요   ↑ 맛이 좋아요')
    +T(0,412,'나의 취향 찻방울',{f:12,b:1,w:288,center:1})+X(114,436,60,60)+NAV(1),
  list:()=>HD(false)+PILL(80,60,64,20,'캔버스','g')+PILL(144,60,64,20,'기록','dk')+BOX(14,92,200,24,'ol','')+CAP(24,99,'⌕ 차 이름, 브랜드, 표현')+X(222,96,16,16)+X(250,96,16,16)
-   +[0,1,2,3,4,5,6,7,8].map(i=>{ const x=22+(i%3)*86, y=132+Math.floor(i/3)*112; return X(x,y,72,72)+CAP(x+16,y+78,['허브티','제주 세작','철관음','얼그레이','백모단','캐모마일','숙차 보이','자스민 녹차','아쌈'][i])+CAP(x+20,y+90,'26.11.27'); }).join('')+NAV(1),
+   +[0,1,2,3,4,5,6,7,8].map(i=>{ const x=22+(i%3)*86, y=132+Math.floor(i/3)*112; return X(x,y,72,72)+CC(x-6,y+78,84,['허브티','제주 세작','철관음','얼그레이','백모단','캐모마일','숙차 보이','자스민 녹차','아쌈'][i])+CC(x-6,y+90,84,'26.11.27'); }).join('')+NAV(1),
  detail:()=>HD()+T(12,60,'← 상세 기록',{f:10,b:1})+X(224,60,14,14)+X(252,60,14,14)+X(94,86,100,100)+T(0,194,'Smooth  Grassy  Nutty',{f:10,b:1,w:288,center:1,c:'#666'})
    +BOX(14,218,260,76,'g','')+T(24,228,'허브티',{f:11,b:1})+CAP(24,246,'오설록')+CAP(24,260,'2026.11.27')+CAP(24,276,'한 줄 코멘트 | 한 줄 남기기')
    +T(14,306,'담긴 풍미',{f:10,b:1})+[0,1,2].map(i=>PILL(14+i*58,326,52,16,['부드러움','풀향','고소함'][i],'ol')).join('')+T(14,354,'찻물 색',{f:10,b:1})+CAP(14,372,'보랏빛')
-   +T(14,394,'캔버스 속 위치',{f:10,b:1})+PILL(210,392,62,16,'위치 옮기기','ol')+BOX(14,416,260,120,'ol','')+X(180,450,20,20)+NAV(1),
- my:()=>HD(false)+X(16,68,56,56,'border-radius:50%')+T(84,86,'사용자 님 ›',{f:13,b:1})+T(16,142,'나의 아카이브',{f:10.5,b:1})
+   +T(14,394,'캔버스 속 위치',{f:10,b:1})+PILL(210,392,62,16,'위치 옮기기','ol')+BOX(14,416,260,120,'ol','')+X(180,450,18,18)+NAV(1),
+ my:()=>HD(false)+X(16,68,56,56)+T(84,86,'사용자 님 ›',{f:13,b:1})+T(16,142,'나의 아카이브',{f:10.5,b:1})
    +[0,1,2].map(i=>BOX(14+i*88,162,82,56,'g',['13\n모인 찻방울','6\n차 종류','26.11.26\n최근 기록'][i],9)).join('')+T(16,238,'설정',{f:10.5,b:1})
    +['대화 기록 설정','앱 설정','알림 설정','계정'].map((s,i)=>BOX(14,258+i*34,260,26,'g','')+CAP(24,266+i*34,s)).join('')+NAV(2),
  noti:()=>HD()+T(12,58,'‹',{f:16})+T(14,84,'알림',{f:14,b:1})+[0,1,2].map(i=>X(14,120+i*66,22,22)+L(46,122+i*66,210)+L(46,136+i*66,170)+CAP(46,150+i*66,['3일 전','3일 전','1주 전'][i])+`<div style="left:14px;right:14px;top:${172+i*66}px;height:1px;background:#E4E4E4"></div>`).join('')+NAV(2),
