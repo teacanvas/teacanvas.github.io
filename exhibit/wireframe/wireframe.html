@@ -28,6 +28,8 @@
 .cap{font-size:8.5px;color:#888;white-space:pre}
 .bub{border:1px solid #CFCFCF;border-radius:10px;background:#fff;padding:7px 9px;font-size:9px;line-height:1.45;color:#444;white-space:pre}
 .bub.me{background:#F1F1F1;border-color:#F1F1F1}
+.ph .rw *{position:static}.rw{display:flex;align-items:center}.rw .rl{width:78px;flex:none;text-align:center;font-size:9px;font-weight:700}.rw .rc{flex:1;padding-right:12px;font-size:8.5px;line-height:1.55;color:#555;white-space:normal;word-break:keep-all}
+.rw .rc .bar{display:block;height:6px;border-radius:3px;background:#D8D8D8;margin:7px 0}.rw .rc .pill{display:inline-flex;height:16px;padding:0 9px;margin-right:4px}
 </style></head><body><div id="board"></div>
 <script>
 const X=(x,y,w,h,extra='')=>`<div class="x" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="0" x2="100" y2="100" stroke="#9A9A9A" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="100" y1="0" x2="0" y2="100" stroke="#9A9A9A" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>`;
@@ -39,6 +41,7 @@ const L=(x,y,w)=>`<div class="ln" style="left:${x}px;top:${y}px;width:${w}px"></
 const CAP=(x,y,s,al='')=>`<div class="cap" style="left:${x}px;top:${y}px;${al}">${s}</div>`;
 const CC=(x,y,w,s)=>`<div class="cap" style="left:${x}px;top:${y}px;width:${w}px;text-align:center">${s}</div>`;   // 가운데 맞춤
 const CR=(y,s)=>`<div class="cap" style="right:14px;top:${y}px;text-align:right">${s}</div>`;   // 오른쪽 끝 맞춤
+const ROW=(y,h,lab,html)=>`<div class="g rw" style="left:12px;top:${y}px;width:264px;height:${h}px"><div class="rl">${lab}</div><div class="rc">${html}</div></div>`;   // 비교 칸: 제목은 왼쪽 칸 가운데, 내용은 오른쪽
 const BUB=(x,y,s,me)=>`<div class="bub${me?' me':''}" style="${me?'right:'+x+'px':'left:'+x+'px'};top:${y}px">${s}</div>`;
 // 머리줄: home=로고만 / 그 밖은 ← · 로고 · 아이콘
 const HD=()=>`<div class="hd"></div>${X(14,17,70,16)}${X(256,15,20,20)}`;   /* 앱 맨 위 줄: 로고 · 알림 (뒤로 가기는 그 아래 줄) */
@@ -63,11 +66,11 @@ const S={
  make:()=>HD()+SUB('그만하기')+T(0,104,'찻방울을 완성하고 있어요',{f:14,b:1,w:288,center:1})+T(0,126,'내가 남긴 표현이 하나씩 찻방울에 스며들어요',{f:8.5,c:'#888',w:288,center:1})
    +T(0,160,'Nutty',{f:20,b:1,w:288,center:1,c:'#666'})+X(84,214,120,120)+[0,1,2].map(i=>C(70+i*70,400,8,'background:'+(i==1?'#555':'#CCC'))).join('')+['표현 읽는 중','색 스며드는 중','정리 중'].map((s,i)=>CC(74+i*70-35,414,70,s)).join('')+CC(0,460,288,'건너뛰기')+NAV(0),
  compare:()=>HD()+SUB('그만하기')+T(0,80,'내 감각과 설명을 함께 볼까요?',{f:13,b:1,w:288,center:1})+CC(0,98,288,'같은 점과 다른 표현을 가볍게 살펴봐요')+X(122,114,44,44)+[0,1,2].map(i=>PILL(62+i*56,164,50,16,['부드러움','풀향','고소함'][i],'ol')).join('')
-   +BOX(12,190,264,56,'g','')+T(22,211,'전문가 설명',{f:9,b:1})+L(96,200,166)+L(96,214,156)+L(96,228,110)
-   +BOX(12,252,264,62,'g','')+T(22,276,'나의 기록',{f:9,b:1})+L(96,262,166)+L(96,276,166)+L(96,290,140)
-   +BOX(12,320,264,28,'g','')+T(22,327,'공통점',{f:9,b:1})+PILL(96,326,50,16,'부드러움','ol')+PILL(150,326,40,16,'고소함','ol')
-   +BOX(12,354,264,44,'g','')+T(22,369,'차이점',{f:9,b:1})+CAP(96,361,'· 나는 ‘풀향’이라고 표현했어요')+CAP(96,377,'· 전문가는 ‘꽃향’도 짚어요')
-   +BOX(12,404,264,52,'g','')+T(22,423,'AI 해석',{f:9,b:1})+L(96,413,166)+L(96,427,166)+L(96,441,120)
+   +ROW(190,56,'전문가 설명','<i class="bar" style="width:100%"></i><i class="bar" style="width:94%"></i><i class="bar" style="width:64%"></i>')
+   +ROW(252,62,'나의 기록','<i class="bar" style="width:100%"></i><i class="bar" style="width:100%"></i><i class="bar" style="width:82%"></i>')
+   +ROW(320,28,'공통점','<span class="pill ol">부드러움</span><span class="pill ol">고소함</span>')
+   +ROW(354,44,'차이점','<i class="bar" style="width:90%"></i><i class="bar" style="width:72%"></i>')
+   +ROW(404,52,'AI 해석','<i class="bar" style="width:100%"></i><i class="bar" style="width:100%"></i><i class="bar" style="width:70%"></i>')
    +CC(0,468,288,'채팅으로 돌아가 더 남기기')+PILL(14,488,260,28,'캔버스에 찻방울 찍기','dk')+NAV(0),
  stamp:()=>HD()+`<div style="left:0;right:0;top:50px;bottom:0;background:#DADADA"></div><div style="left:0;right:0;top:66px;bottom:0;background:#fff;border-radius:16px 16px 0 0;border-top:1px solid #999"></div>`
    +BOX(124,74,40,4,'g2','')+T(0,86,'캔버스에 찻방울 찍기',{f:13,b:1,w:288,center:1})+T(0,106,'오늘의 차는 어디쯤일까요? 눌러서 찍어주세요',{f:8.5,c:'#888',w:288,center:1})
