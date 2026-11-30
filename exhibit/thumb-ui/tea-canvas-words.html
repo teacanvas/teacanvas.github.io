@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>body{margin:0}#s{position:relative;width:1672px;height:941px;background:url(base-tc.webp) 0 0/100% 100%;font-family:Pretendard,sans-serif}
+/* 찻잔(가운데, 받침 x 525~1135) 왼쪽에 TEA, 오른쪽에 CANVAS — 찻잔 중심 높이에 맞춤 */
+.w{position:absolute;top:465px;transform:translateY(-50%);font-size:var(--s,84px);font-weight:800;letter-spacing:.04em;color:#1A1A1A;line-height:1}
+.l{right:calc(1672px - 470px)}.r{left:1190px}</style>
+<div id="s"><div class="w l">TEA</div><div class="w r">CANVAS</div></div>
+<script>const s=new URLSearchParams(location.search).get('s'); if(s) document.querySelectorAll('.w').forEach(e=>e.style.setProperty('--s',s+'px'));</script>
