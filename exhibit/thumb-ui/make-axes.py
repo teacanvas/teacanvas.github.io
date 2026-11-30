@@ -2,7 +2,7 @@
 # python3 make-axes.py <흐림 정도> <출력>
 import sys, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-BL=float(sys.argv[1]); OUT=sys.argv[2]
+BL=float(sys.argv[1]); OUT=sys.argv[2]; LB=float(sys.argv[3]) if len(sys.argv)>3 else 0   # LB: 축 선 흐림
 base=Image.open('base-axes-clean-txt.png').convert('RGB'); W,H=base.size; a=np.asarray(base).astype(np.float32)
 lum=a[...,0]*.3+a[...,1]*.59+a[...,2]*.11
 obj=(((a[...,0]-a[...,2])<24)&(lum>200))|(lum<200)
@@ -22,5 +22,6 @@ K=2;S=4; ov=Image.new('L',(W*S,H*S),0); d=ImageDraw.Draw(ov); lw=int(3.2*S)
 d.line([(86*S,0),(86*S,H*S)],fill=255,width=lw); d.line([(0,664*S),(W*S,664*S)],fill=255,width=lw)
 ov=ov.resize((W*K,H*K),Image.LANCZOS); paper=Image.eval(om.resize((W*K,H*K),Image.LANCZOS),lambda v:255-v)
 alpha=Image.fromarray((np.asarray(ov).astype(np.float32)*np.asarray(paper).astype(np.float32)/255).astype('uint8'))
+if LB>0: alpha=Image.eval(alpha.filter(ImageFilter.GaussianBlur(LB)),lambda v:min(255,int(v*1.15)))   # 선도 뿌옇게(흐린 만큼 옅어지는 걸 조금 보충)
 out=base.resize((W*K,H*K),Image.LANCZOS).convert('RGBA'); line=Image.new('RGBA',out.size,(38,30,25,255)); line.putalpha(alpha); out.alpha_composite(line)
 out=out.convert('RGB').crop((12,4,W*K-2,H*K-14)); out.save(OUT)
