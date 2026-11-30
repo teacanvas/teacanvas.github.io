@@ -18,7 +18,7 @@ if BL>0:
     # 살짝 흐려진 소품은 색도 조금 옅게(공기 원근)
     haze=Image.new('RGB',base.size,(250,236,220)); base=Image.composite(Image.blend(base,haze,.12),base,pm)
 om=Image.fromarray((obj*255).astype('uint8')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1+BL*.4))
-K=2;S=4; ov=Image.new('L',(W*S,H*S),0); d=ImageDraw.Draw(ov); lw=int(3.2*S)
+K=2;S=4; ov=Image.new('L',(W*S,H*S),0); d=ImageDraw.Draw(ov); lw=int((float(sys.argv[4]) if len(sys.argv)>4 else 3.2)*S)
 d.line([(86*S,0),(86*S,H*S)],fill=255,width=lw); d.line([(0,664*S),(W*S,664*S)],fill=255,width=lw)
 ov=ov.resize((W*K,H*K),Image.LANCZOS); paper=Image.eval(om.resize((W*K,H*K),Image.LANCZOS),lambda v:255-v)
 alpha=Image.fromarray((np.asarray(ov).astype(np.float32)*np.asarray(paper).astype(np.float32)/255).astype('uint8'))
