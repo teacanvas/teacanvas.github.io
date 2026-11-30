@@ -34,13 +34,28 @@ const ROOT=path.join(__dirname,'..'), OUT=path.join(ROOT,'exhibit');
       const R=(S.records||[]).filter(r=>r.canvas);
       x.save(); x.globalCompositeOperation='multiply'; R.forEach(r=>drawRec1(x,recFlav(r),X0+r.canvas.x*S0,Y0+r.canvas.y*S0,S0*.1,r.id,CV_SPREAD+1.4,.9)); x.restore(); });
 
-    /* 3. 한 잔, 한 방울 — 위에서 본 찻잔(가는 원) 안에 오늘의 찻방울 하나 */
-    mk('d3-한잔한방울',x=>{
-      const cx=640, cy=540, rim=330;
-      x.save(); x.strokeStyle='#DADADA'; x.lineWidth=3; x.beginPath(); x.arc(cx,cy,rim,0,7); x.stroke(); x.strokeStyle='#F2F2F2'; x.lineWidth=2; x.beginPath(); x.arc(cx,cy,rim+26,0,7); x.stroke(); x.restore();
-      drop(x,[['citrus',1],['fruity',.8],['floral',.6]],cx,cy,205,'tc-thumb-d3');
-      title(x,1070,505,104);
-      txt(x,'오늘 마신 한 잔을, 내 말로 남긴 한 방울로',1070,675,{s:30,w:500,c:'#444'}); });
+    /* 3. 한 잔, 한 방울 — 위에서 내려다본 찻잔(받침·테두리·손잡이) 안에 오늘의 찻방울 하나 */
+    const cup=(x,style)=>{ const cx=640, cy=540, R=250, rimW=22, sau=380, ha=Math.PI*0.78;   // ha: 손잡이 방향(왼쪽 아래)
+      const line=style==='line', ST='#CFCBC4', ST2='#E3E0DA';
+      // 받침 접시
+      x.save(); if(!line){ x.fillStyle='#F4F2EE'; x.beginPath(); x.arc(cx,cy,sau,0,7); x.fill(); x.fillStyle='#EEEBE6'; x.beginPath(); x.arc(cx,cy,sau*.74,0,7); x.fill(); }
+      else { x.strokeStyle=ST2; x.lineWidth=3; x.beginPath(); x.arc(cx,cy,sau,0,7); x.stroke(); x.beginPath(); x.arc(cx,cy,sau*.74,0,7); x.stroke(); } x.restore();
+      // 손잡이: 찻잔 옆으로 나온 고리
+      x.save(); const hx=cx+Math.cos(ha)*(R+rimW*.2), hy=cy+Math.sin(ha)*(R+rimW*.2); x.translate(hx,hy); x.rotate(ha);
+      x.beginPath(); x.roundRect(-14,-44,160,88,44);
+      if(!line){ x.fillStyle='#FFFFFF'; x.fill(); x.strokeStyle=ST; x.lineWidth=3; x.stroke(); x.fillStyle='#F4F2EE'; x.beginPath(); x.roundRect(42,-18,80,36,18); x.fill(); x.strokeStyle=ST; x.lineWidth=2; x.stroke(); }
+      else { x.fillStyle='#fff'; x.fill(); x.strokeStyle=ST; x.lineWidth=3; x.stroke(); x.beginPath(); x.roundRect(42,-18,80,36,18); x.stroke(); }
+      x.restore();
+      // 찻잔: 바깥 면 · 테두리 두께 · 찻물 면
+      x.save(); x.fillStyle='#FFFFFF'; x.beginPath(); x.arc(cx,cy,R+rimW,0,7); x.fill(); x.strokeStyle=ST; x.lineWidth=3; x.stroke();
+      x.strokeStyle=ST2; x.lineWidth=2; x.beginPath(); x.arc(cx,cy,R,0,7); x.stroke();
+      if(!line){ x.fillStyle='#FBF8F1'; x.beginPath(); x.arc(cx,cy,R-1,0,7); x.fill(); } x.restore();
+      // 찻물 위에 번진 오늘의 찻방울 (찻잔 안쪽으로만)
+      x.save(); x.beginPath(); x.arc(cx,cy,R-4,0,7); x.clip(); drop(x,[['citrus',1],['fruity',.8],['floral',.6]],cx-10,cy+10,205,'tc-thumb-d3'); x.restore();
+      title(x,1100,505,104);
+      txt(x,'오늘 마신 한 잔을, 내 말로 남긴 한 방울로',1100,675,{s:30,w:500,c:'#444'}); };
+    mk('d3-한잔한방울',x=>cup(x,'line'));
+    mk('d3b-한잔한방울-면',x=>cup(x,'fill'));
     return out; });
   for(const [k,u] of Object.entries(res)) fs.writeFileSync(path.join(OUT,'thumb-'+k+'.png'),Buffer.from(u.split(',')[1],'base64'));
   await b.close(); console.log(Object.keys(res).join(', ')); })();
