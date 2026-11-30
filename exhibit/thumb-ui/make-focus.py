@@ -2,7 +2,7 @@
 # python3 make-focus.py <배경 흐림> <출력> [선 굵기]
 import sys, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
-BL=float(sys.argv[1]); OUT=sys.argv[2]; LW=float(sys.argv[3]) if len(sys.argv)>3 else 2.2
+BL=float(sys.argv[1]); OUT=sys.argv[2]; LW=float(sys.argv[3]) if len(sys.argv)>3 else 2.2; TB=float(sys.argv[4]) if len(sys.argv)>4 else 0   # TB: 글자 흐림
 sharp=Image.open('base-axes-clean-txt.png').convert('RGB'); W,H=sharp.size; a=np.asarray(sharp).astype(np.float32)
 lum=a[...,0]*.3+a[...,1]*.59+a[...,2]*.11; sat=a.max(-1)-a.min(-1)
 yy,xx=np.mgrid[:H,:W]
@@ -14,7 +14,12 @@ tm=Image.fromarray((text*255).astype('uint8')).filter(ImageFilter.MaxFilter(5)).
 blur=Image.open('base-notext.png').convert('RGB').filter(ImageFilter.GaussianBlur(BL))   # 글자 없는 바탕을 흐려 글자 번짐(그림자) 없이
 haze=Image.new('RGB',sharp.size,(250,238,224)); blur=Image.blend(blur,haze,.10)   # 흐린 곳은 살짝 옅게
 vivid=ImageEnhance.Contrast(ImageEnhance.Color(sharp).enhance(1.15)).enhance(1.08)   # 초점 맞은 곳은 조금 더 진하게
-out=Image.composite(vivid,blur,bm); out=Image.composite(vivid,out,tm)
+out=Image.composite(vivid,blur,bm)
+if TB>0:   # 글자도 흐리게: 글자 있는 그림을 흐려 글자 둘레만 덮는다
+    tb=sharp.filter(ImageFilter.GaussianBlur(TB)); tb=Image.blend(tb,haze,.10)
+    wide=Image.fromarray((text*255).astype('uint8')).filter(ImageFilter.MaxFilter(int(TB*4)|1)).filter(ImageFilter.GaussianBlur(TB*1.5))
+    out=Image.composite(tb,out,wide)
+else: out=Image.composite(vivid,out,tm)
 # 축 선: 소품 뒤로 지나가되 선 자체는 또렷하게
 lumb=lum; obj=(((a[...,0]-a[...,2])<24)&(lumb>200))|(lumb<200)
 tp=(a[:260,:340,0]-a[:260,:340,2])<30; tp=np.asarray(Image.fromarray((tp*255).astype('uint8')).filter(ImageFilter.MaxFilter(5)))>0; obj[:260,:340]=tp
