@@ -7,6 +7,7 @@
 main{max-width:1500px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:14px}
 h1{font-size:20px;margin:0}p.sub{margin:0;color:var(--sub);font-size:14px;line-height:1.6}
 .stage{position:relative;width:100%;aspect-ratio:16/9;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #D2CEC5;cursor:crosshair;touch-action:none}
+.stage.pick{cursor:pointer}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .pal{display:flex;flex-wrap:wrap;gap:6px}
@@ -16,80 +17,55 @@ h1{font-size:20px;margin:0}p.sub{margin:0;color:var(--sub);font-size:14px;line-h
 label{font-size:13px;display:flex;align-items:center;gap:6px}
 input[type=range]{width:130px}
 .btn{border:0;border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;background:#fff}
-.btn.dk{background:#111;color:#fff;font-weight:700}
-.seg{display:flex;background:#fff;border-radius:99px;padding:3px}.seg button{border:0;background:none;border-radius:99px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}.seg button.on{background:#111;color:#fff}
+.btn.dk{background:#111;color:#fff;font-weight:700}.btn:disabled{opacity:.4;cursor:default}
+.seg{display:flex;background:#fff;border-radius:99px;padding:3px}.seg button{border:0;background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.seg button.on{background:#111;color:#fff}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#888;font-size:14px;background:#fff}
 </style></head><body><main>
 <h1>썸네일 만들기</h1>
-<p class="sub">아래에서 색을 고르고 화면을 누르면 그 자리에 찻방울이 번져요(앱 홈과 같은 번짐). 크기·가장자리를 바꿔 가며 여러 번 떨어뜨리고, 마음에 들면 <b>이미지로 저장</b>을 누르세요(3840×2160 PNG).</p>
-<div class="stage" id="stage"><canvas id="gl" width="1920" height="1080"></canvas><canvas id="tx" width="1920" height="1080"></canvas></div>
-<div class="bar"><div class="pal" id="pal"></div></div>
+<p class="sub"><b>떨어뜨리기</b>: 색을 고르고 화면을 누르면 그 자리에 찻방울이 번져요(기록을 캔버스에 찍을 때와 같은 번짐). <b>고르기</b>: 방울을 눌러 고른 뒤 <b>고른 방울 지우기</b>(또는 Delete 키). 다 되면 <b>이미지로 저장</b>(3840×2160 PNG).</p>
+<div class="stage" id="stage"><canvas id="cv" width="1920" height="1080"></canvas><canvas id="ov" width="1920" height="1080"></canvas><div id="load">찻방울 붓을 준비하는 중…</div></div>
+<div class="bar"><div class="seg" id="mode"><button data-v="drop" class="on">떨어뜨리기</button><button data-v="pick">고르기</button></div><div class="pal" id="pal"></div></div>
 <div class="bar">
- <label>방울 크기 <input type="range" id="size" min="8" max="70" value="20"></label>
- <label>가장자리 진하기 <input type="range" id="edge" min="0" max="20" value="4"></label>
- <label>번지는 시간 <input type="range" id="dur" min="3" max="40" value="15"></label>
- <div class="seg" id="bgSeg"><button data-v="white" class="on">흰 바탕</button><button data-v="paper">미색 종이</button></div>
+ <label>방울 크기 <input type="range" id="size" min="60" max="520" value="200"></label>
+ <label>진하기 <input type="range" id="alpha" min="30" max="100" value="92"></label>
+ <label>번지는 시간 <input type="range" id="dur" min="3" max="40" value="14"></label>
  <label><input type="checkbox" id="showTx" checked> TEA CANVAS 글자</label>
  <label>글자 크기 <input type="range" id="txs" min="60" max="260" value="150"></label>
 </div>
-<div class="bar"><button class="btn" id="undo">한 방울 되돌리기</button><button class="btn" id="clear">모두 지우기</button><button class="btn dk" id="save">이미지로 저장</button><span class="sub" id="msg" style="font-size:13px;color:#6E6A62"></span></div>
+<div class="bar"><button class="btn" id="del" disabled>고른 방울 지우기</button><button class="btn" id="undo">마지막 방울 되돌리기</button><button class="btn" id="clear">모두 지우기</button><button class="btn dk" id="save">이미지로 저장</button><span id="msg" style="font-size:13px;color:#6E6A62"></span></div>
 </main>
+<iframe id="app" src="../submission/B.html" style="position:absolute;width:10px;height:10px;left:-9999px;top:0;border:0" aria-hidden="true" tabindex="-1"></iframe>
 <script>
-const HOME_FS=`precision highp float;
-uniform vec2 res; uniform vec2 ctr; uniform float Rm; uniform float edg; uniform vec4 sp1; uniform vec2 sp2; uniform vec3 sp3; uniform float t; uniform vec3 col; uniform float seed; uniform float dry; uniform float mode; uniform vec4 paperC;
-float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7))+seed*13.7)*43758.5453); }
-float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return s; }
-void main(){
-  vec2 uv=gl_FragCoord.xy/res.x, c=ctr;
-  vec2 p=uv-c; float d=length(p), ang=atan(p.y,p.x);
-  float paper=fbm(uv*38.)*.6+fbm(uv*140.)*.4;                 /* 종이 결 */
-  float T=clamp(t,0.,1.), R=Rm*sqrt(T);                     /* Washburn: r ∝ √t */
-  float irr=(fbm(uv*5.+seed)-.5)*.16+(fbm(uv*14.+seed*2.)-.5)*.05;   /* 섬유가 고르지 않아 앞쪽이 울퉁불퉁 */
-  vec2 w=vec2(fbm(uv*4.+seed),fbm(uv*4.+seed+3.)); irr+=(fbm(uv*3.+w*2.5)-.5)*.14;   /* 흐름 결 */
-  vec2 cs=vec2(cos(ang),sin(ang)); float lob=sp1.x*sin(ang*sp1.y+seed*1.7+T*1.6*sp3.y)+sp1.z*sin(ang*sp1.w-seed+T*2.4*sp3.y)+sp2.x*sin(ang*sp2.y+seed*2.3-T*1.9*sp3.y)+sp3.x*(fbm(cs*1.3+vec2(seed,T*1.1*sp3.y))-.5);   /* 방향마다 다른 빠르기 */
-  float soft=.018*(1.+max(0.,1.6-edg)*2.2);   /* 경계를 연하게 할수록 가장자리도 깃털처럼 풀어진다 */
-  float dd=d/max(.45,1.+lob*(1.-.35*T))+irr*(.7+.5*T)*(Rm/.62)*sp3.z;
-  float pig=smoothstep(R,R-soft*1.5-.01,dd);
-  float ring=exp(-pow((R-dd)/(.022+soft*.6),2.))*pig;          /* 가장자리에 색이 모임 */
-  float core=1.-smoothstep(0.,R+.001,dd); float dens=pig*(.16+.74*pow(core,.85))+.35*edg*ring*(.4+.6*T);   /* 가운데가 가장 진하고 바깥으로 갈수록 옅게 */
-  dens*=mix(1.,.45+1.2*paper,.12);
-  dens*=dry;
-  vec3 bg=paperC.rgb*(1.-paperC.a*paper);   /* 종이 색과 결의 세기(흰 바탕이면 결 없이 흰색) */
-  if(mode<.5) gl_FragColor=vec4(bg,1.); else gl_FragColor=vec4(mix(vec3(1.),col,clamp(dens,0.,1.)),1.);   /* 종이를 깔고, 번짐(물·색)은 한 겹씩 곱해 겹친다 */
-}`, HOME_SHAPE=[.04,3,.07,9,.06,13,.2,1,1.5];
-const COLORS=[['Floral','꽃향','#E9A9C6'],['Fruity','과일향','#F2946A'],['Citrus','시트러스','#E8D45A'],['Grassy','풀향','#96C46A'],['Fresh','상쾌함','#79C3BC'],['Nutty','고소함','#A87A4E'],['Sweet','단맛','#E5B04F'],['Earthy','흙·나무향','#6B5643'],['Spicy','스파이시','#B8513A'],['Smooth','부드러움','#E3D3BF'],['Astringent','쓴·떫은맛','#8E8A4C']];
-let cur=0, drops=[], bg='white';
+/* 기록 찻방울(drawRec1)은 앱 코드를 그대로 빌려 그린다 → 앱 캔버스와 똑같은 번짐 */
+const COLORS=[['floral','Floral','꽃향'],['fruity','Fruity','과일향'],['citrus','Citrus','시트러스'],['vegetal','Grassy','풀향'],['fresh','Fresh','상쾌함'],['nutty','Nutty','고소함'],['sweet','Sweet','단맛'],['earthy','Earthy','흙·나무향'],['spicy','Spicy','스파이시'],['soft','Smooth','부드러움'],['astringent','Astringent','쓴·떫은맛']];
+const HEX={floral:'#E9A9C6',fruity:'#F2946A',citrus:'#E8D45A',vegetal:'#96C46A',fresh:'#79C3BC',nutty:'#A87A4E',sweet:'#E5B04F',earthy:'#6B5643',spicy:'#B8513A',soft:'#E3D3BF',astringent:'#8E8A4C'};
 const $=id=>document.getElementById(id);
-$('pal').innerHTML=COLORS.map(([en,ko,c],i)=>`<button data-i="${i}" class="${i?'':'on'}"><i style="background:${c}"></i>${en} <span style="color:#888">${ko}</span></button>`).join('');
-$('pal').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; cur=+b.dataset.i; document.querySelectorAll('#pal button').forEach(x=>x.classList.toggle('on',x===b)); };
-const r=(a,b)=>a+Math.random()*(b-a);
-const shape=()=>{ const B=HOME_SHAPE; return {seed:r(0,40),sp1:[B[0]*r(.5,1.6),Math.max(1,Math.round(B[1]+r(-1.4,1.4))),B[2]*r(.5,1.6),Math.max(2,Math.round(B[3]+r(-2.4,2.4)))],sp2:[B[4]*r(.5,1.6),Math.max(3,Math.round(B[5]+r(-2.4,2.4)))],sp3:[B[6]*r(.6,1.6),B[7]*r(.7,1.6),B[8]*r(.8,1.3)]}; };
-function makeGL(cv){ const g=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
-  const sh=(t,s)=>{ const o=g.createShader(t); g.shaderSource(o,s); g.compileShader(o); if(!g.getShaderParameter(o,g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(o)); return o; };
-  const pr=g.createProgram(); g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}')); g.attachShader(pr,sh(g.FRAGMENT_SHADER,HOME_FS)); g.linkProgram(pr); g.useProgram(pr);
-  const b=g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER,b); g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW); const al=g.getAttribLocation(pr,'a'); g.enableVertexAttribArray(al); g.vertexAttribPointer(al,2,g.FLOAT,false,0,0);
-  const U={}; ['res','ctr','Rm','edg','sp1','sp2','sp3','t','col','seed','dry','mode','paperC'].forEach(n=>U[n]=g.getUniformLocation(pr,n));
-  return L=>{ const W=cv.width,H=cv.height; g.viewport(0,0,W,H); g.uniform2f(U.res,W,H); g.uniform4f(U.paperC,...(bg==='white'?[1,1,1,0]:[.98,.972,.957,.035]));
-    g.disable(g.BLEND); g.uniform1f(U.mode,0); g.uniform1f(U.dry,0); g.uniform1f(U.t,0); g.uniform1f(U.seed,7); g.uniform2f(U.ctr,.5,.5); g.drawArrays(g.TRIANGLE_STRIP,0,4);
-    g.enable(g.BLEND); g.blendFunc(g.DST_COLOR,g.ZERO); g.uniform1f(U.mode,1);
-    for(const o of L){ const P=o.s; g.uniform1f(U.seed,P.seed); g.uniform4f(U.sp1,...P.sp1); g.uniform2f(U.sp2,...P.sp2); g.uniform3f(U.sp3,...P.sp3);
-      g.uniform2f(U.ctr,o.x,(1-o.y)*H/W); g.uniform1f(U.Rm,o.R); g.uniform1f(U.edg,o.edg); g.uniform1f(U.t,o.t); g.uniform1f(U.dry,1);
-      g.uniform3fv(U.col,[1,3,5].map(i=>parseInt(o.c.slice(i,i+2),16)/255)); g.drawArrays(g.TRIANGLE_STRIP,0,4); } }; }
-const draw=makeGL($('gl'));
+let A=null, cur='floral', mode='drop', drops=[], sel=-1, anim=false;
+$('pal').innerHTML=COLORS.map(([k,en,ko],i)=>`<button data-k="${k}" class="${i?'':'on'}"><i style="background:${HEX[k]}"></i>${en} <span style="color:#888">${ko}</span></button>`).join('');
+$('pal').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; cur=b.dataset.k; document.querySelectorAll('#pal button').forEach(x=>x.classList.toggle('on',x===b)); if(mode!=='drop') setMode('drop'); };
+function setMode(v){ mode=v; document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); $('stage').classList.toggle('pick',v==='pick'); if(v==='drop'){ sel=-1; $('del').disabled=true; } kick(); }
+$('mode').onclick=e=>{ const b=e.target.closest('button'); if(b) setMode(b.dataset.v); };
+const END=()=>A.CV_SPREAD+1.4;
+function paint(x,W,H,now,full){ const s=W/1920; x.globalCompositeOperation='source-over'; x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.globalCompositeOperation='multiply';   // 겹치면 수채화처럼 섞인다
+  let busy=false; drops.forEach(d=>{ const p=full?1:Math.min(1,(now-d.t0)/d.dur); if(p<1) busy=true; A.drawRec1(x,[{k:d.k,c:HEX[d.k],w:1}],d.x*W,d.y*H,d.R*s,d.id,p*END(),d.a); });
+  x.globalCompositeOperation='source-over'; return busy; }
 function text(x,W,H){ x.clearRect(0,0,W,H); if(!$('showTx').checked) return; const s=+$('txs').value*W/1920; x.fillStyle='#111'; x.font=`800 ${s}px Pretendard`; x.textAlign='center'; x.textBaseline='middle'; try{ x.letterSpacing=(s*.02)+'px'; }catch(e){} x.fillText('TEA CANVAS',W/2,H/2+s*.04); }
-let anim=false;
-function frame(){ const now=performance.now(); let busy=false;
-  const L=drops.map(d=>{ const t=Math.min(1,(now-d.t0)/d.dur); if(t<1) busy=true; return {...d,t}; });
-  draw(L); text($('tx').getContext('2d'),1920,1080); anim=busy; if(busy) requestAnimationFrame(frame); }
+function frame(){ if(!A) return; const busy=paint($('cv').getContext('2d'),1920,1080,performance.now(),false); const o=$('ov').getContext('2d'); text(o,1920,1080);
+  if(sel>=0&&drops[sel]){ const d=drops[sel]; o.save(); o.strokeStyle='rgba(0,0,0,.65)'; o.lineWidth=3; o.setLineDash([14,10]); o.beginPath(); o.arc(d.x*1920,d.y*1080,d.R*1.15,0,Math.PI*2); o.stroke(); o.restore(); }
+  anim=busy; if(busy) requestAnimationFrame(frame); }
 const kick=()=>{ if(!anim){ anim=true; requestAnimationFrame(frame); } };
-$('stage').addEventListener('pointerdown',e=>{ const b=$('stage').getBoundingClientRect();
-  drops.push({x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height,c:COLORS[cur][2],R:+$('size').value/100,edg:+$('edge').value/10,dur:+$('dur').value*100,t0:performance.now(),s:shape()}); kick(); });
-$('undo').onclick=()=>{ drops.pop(); kick(); }; $('clear').onclick=()=>{ drops=[]; kick(); };
+$('stage').addEventListener('pointerdown',e=>{ if(!A) return; const b=$('stage').getBoundingClientRect(), fx=(e.clientX-b.left)/b.width, fy=(e.clientY-b.top)/b.height;
+  if(mode==='drop'){ drops.push({k:cur,x:fx,y:fy,R:+$('size').value,a:+$('alpha').value/100,dur:+$('dur').value*100,t0:performance.now(),id:'tc'+Math.random().toString(36).slice(2)}); kick(); return; }
+  // 고르기: 누른 자리를 덮는 방울 중 맨 위(나중에 떨어뜨린 것)
+  sel=-1; for(let i=drops.length-1;i>=0;i--){ const d=drops[i]; if(Math.hypot((fx-d.x)*1920,(fy-d.y)*1080)<d.R*1.1){ sel=i; break; } } $('del').disabled=sel<0; kick(); });
+const delSel=()=>{ if(sel<0) return; drops.splice(sel,1); sel=-1; $('del').disabled=true; kick(); };
+$('del').onclick=delSel; addEventListener('keydown',e=>{ if((e.key==='Delete'||e.key==='Backspace')&&sel>=0){ e.preventDefault(); delSel(); } });
+$('undo').onclick=()=>{ drops.pop(); sel=-1; $('del').disabled=true; kick(); }; $('clear').onclick=()=>{ drops=[]; sel=-1; $('del').disabled=true; kick(); };
 ['showTx','txs'].forEach(id=>$(id).oninput=kick);
-$('bgSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; bg=b.dataset.v; document.querySelectorAll('#bgSeg button').forEach(x=>x.classList.toggle('on',x===b)); kick(); };
-$('save').onclick=async()=>{ $('msg').textContent='저장 중…'; await document.fonts.load('800 100px Pretendard');
-  const W=3840,H=2160, g=document.createElement('canvas'); g.width=W; g.height=H; makeGL(g)(drops.map(d=>({...d,t:1})));
-  const out=document.createElement('canvas'); out.width=W; out.height=H; const x=out.getContext('2d'); x.drawImage(g,0,0); const t=document.createElement('canvas'); t.width=W; t.height=H; text(t.getContext('2d'),W,H); x.drawImage(t,0,0);
+$('save').onclick=async()=>{ if(!A) return; $('msg').textContent='저장 중…'; await document.fonts.load('800 100px Pretendard');
+  const W=3840,H=2160, out=document.createElement('canvas'); out.width=W; out.height=H; const x=out.getContext('2d'); paint(x,W,H,0,true);
+  const t=document.createElement('canvas'); t.width=W; t.height=H; text(t.getContext('2d'),W,H); x.drawImage(t,0,0);
   out.toBlob(bl=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download='TEA_CANVAS_thumbnail.png'; a.click(); $('msg').textContent='저장했어요 (3840×2160)'; },'image/png'); };
-document.fonts.load('800 100px Pretendard').then(kick); kick();
+$('app').addEventListener('load',()=>{ const w=$('app').contentWindow; const ok=()=>{ try{ return typeof w.drawRec1==='function'; }catch(e){ return false; } };
+  const wait=()=>{ if(ok()){ A={drawRec1:(...a)=>w.drawRec1(...a),CV_SPREAD:w.eval('CV_SPREAD')}; $('load').remove(); document.fonts.load('800 100px Pretendard').then(kick); kick(); } else setTimeout(wait,200); }; wait(); });
 </script></body></html>
